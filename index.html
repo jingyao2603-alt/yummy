@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统安全警告</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07090c;
+      --panel: rgba(11, 18, 24, 0.86);
+      --danger: #ff3158;
+      --danger-soft: rgba(255, 49, 88, 0.18);
+      --cyan: #31f3ff;
+      --green: #46ff9c;
+      --text: #f7fbff;
+      --muted: #9fb0bf;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255, 49, 88, 0.18), transparent 30%),
+        linear-gradient(135deg, #050608 0%, #0a1318 55%, #17060c 100%);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent);
+    }
+
+    body::after {
+      position: fixed;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.045) 0,
+        rgba(255, 255, 255, 0.045) 1px,
+        transparent 1px,
+        transparent 8px
+      );
+      opacity: 0.18;
+      animation: scan 5s linear infinite;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .screen {
+      width: min(980px, 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow:
+        0 0 0 1px rgba(255, 49, 88, 0.12),
+        0 30px 90px rgba(0, 0, 0, 0.62),
+        0 0 60px rgba(255, 49, 88, 0.16);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 46px;
+      padding: 0 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 14px currentColor;
+    }
+
+    .dot:nth-child(2) {
+      background: #ffbc2e;
+    }
+
+    .dot:nth-child(3) {
+      background: var(--green);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 28px;
+      padding: clamp(24px, 4vw, 44px);
+    }
+
+    .alert {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 49, 88, 0.38);
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: #ffd6de;
+      font-size: 14px;
+    }
+
+    h1 {
+      max-width: 720px;
+      margin: 20px 0 14px;
+      color: #fff;
+      font-size: clamp(36px, 7vw, 76px);
+      line-height: 1.02;
+      letter-spacing: 0;
+      text-shadow: 0 0 26px rgba(255, 49, 88, 0.72);
+      animation: glitch 1.9s infinite;
+    }
+
+    .subtitle {
+      max-width: 620px;
+      margin: 0 0 30px;
+      color: var(--muted);
+      font-size: clamp(16px, 2.5vw, 20px);
+      line-height: 1.65;
+    }
+
+    .restore {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 180px;
+      min-height: 52px;
+      border: 0;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--danger), #ff6b31);
+      color: white;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 16px 32px rgba(255, 49, 88, 0.32);
+      transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+
+    .restore:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 20px 42px rgba(255, 49, 88, 0.45);
+    }
+
+    .restore:active {
+      transform: translateY(0);
+    }
+
+    .terminal {
+      display: grid;
+      align-content: start;
+      min-height: 320px;
+      padding: 18px;
+      border: 1px solid rgba(49, 243, 255, 0.24);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.34);
+      box-shadow: inset 0 0 28px rgba(49, 243, 255, 0.08);
+      color: var(--green);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .terminal span {
+      display: block;
+      opacity: 0;
+      animation: typeIn 500ms ease forwards;
+    }
+
+    .terminal span:nth-child(2) { animation-delay: 250ms; }
+    .terminal span:nth-child(3) { animation-delay: 500ms; }
+    .terminal span:nth-child(4) { animation-delay: 750ms; }
+    .terminal span:nth-child(5) { animation-delay: 1000ms; }
+    .terminal span:nth-child(6) { animation-delay: 1250ms; }
+    .terminal span:nth-child(7) { animation-delay: 1500ms; }
+
+    .meter {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      margin-top: 18px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .meter::before {
+      position: absolute;
+      inset: 0;
+      width: 78%;
+      content: "";
+      background: linear-gradient(90deg, var(--cyan), var(--danger));
+      animation: pulse 1s infinite alternate;
+    }
+
+    .reveal {
+      display: none;
+      padding: clamp(36px, 7vw, 76px);
+      text-align: center;
+    }
+
+    .reveal h2 {
+      margin: 0 0 18px;
+      color: #fff;
+      font-size: clamp(42px, 8vw, 92px);
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: 0 0 28px rgba(70, 255, 156, 0.45);
+    }
+
+    .reveal p {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(16px, 2.4vw, 22px);
+    }
+
+    .screen.is-revealed .content {
+      display: none;
+    }
+
+    .screen.is-revealed .reveal {
+      display: block;
+    }
+
+    .screen.is-revealed {
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.5),
+        0 0 70px rgba(70, 255, 156, 0.2);
+    }
+
+    @keyframes glitch {
+      0%, 91%, 100% { transform: translateX(0); }
+      92% { transform: translateX(-4px); }
+      94% { transform: translateX(3px); }
+      96% { transform: translateX(-2px); }
+      98% { transform: translateX(2px); }
+    }
+
+    @keyframes typeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scan {
+      from { transform: translateY(-24px); }
+      to { transform: translateY(24px); }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        overflow: auto;
+      }
+
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .terminal {
+        min-height: 250px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="screen" id="screen" aria-live="polite">
+      <div class="topbar">
+        <div class="dots" aria-hidden="true">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <span>SECURITY OVERRIDE / 03:17:09</span>
+      </div>
+
+      <div class="content">
+        <div>
+          <div class="alert">紧急警告：系统控制权异常</div>
+          <h1>你的设备已被黑客入侵</h1>
+          <p class="subtitle">检测到可疑访问、异常权限提升和未授权扫描。请立即点击恢复按钮，尝试夺回控制权。</p>
+          <button class="restore" id="restoreButton" type="button">恢复</button>
+        </div>
+
+        <aside class="terminal" aria-label="安全扫描日志">
+          <span>&gt; 正在扫描本机端口...</span>
+          <span>&gt; 发现异常连接：ACTIVE</span>
+          <span>&gt; 文件系统权限：COMPROMISED</span>
+          <span>&gt; 正在加密核心模块...</span>
+          <span>&gt; 追踪入侵来源：UNKNOWN</span>
+          <span>&gt; 恢复倒计时：等待用户确认</span>
+          <span>&gt; 状态：PANIC MODE</span>
+          <div class="meter" aria-hidden="true"></div>
+        </aside>
+      </div>
+
+      <div class="reveal">
+        <h2>你被耍了！</h2>
+        <p>放心，什么也没有发生。这只是一个恶作剧页面。</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const screen = document.getElementById("screen");
+    const restoreButton = document.getElementById("restoreButton");
+
+    restoreButton.addEventListener("click", () => {
+      screen.classList.add("is-revealed");
+      document.title = "你被耍了！";
+    });
+  </script>
+</body>
+</html>
